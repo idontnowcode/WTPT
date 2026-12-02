@@ -81,11 +81,11 @@ const RENDER = {
     const items = s.items || [];
     const ul = h('ul', { class: 'list' }, items.map((_, n) => step(h('li', {},
       T(`slides.${i}.items.${n}`, 'span'),
-      st.edit && h('button', { class: 'xbtn', title: '항목 삭제', onclick: ev => { ev.stopPropagation(); items.splice(n, 1); touch(); render(); } }, '×')))));
+      st.edit && h('button', { class: 'xbtn', title: '항목 삭제', onclick: ev => { ev.stopPropagation(); snap(); items.splice(n, 1); touch(); render(); } }, '×')))));
     return { el: shell('t-bullets',
       s.kicker != null && T(`slides.${i}.kicker`, 'div', 'kicker'),
       T(`slides.${i}.title`, 'h2'), ul,
-      st.edit && h('button', { class: 'addbtn', onclick: ev => { ev.stopPropagation(); items.push('새 항목'); touch(); render(); } }, '+ 항목 추가')) };
+      st.edit && h('button', { class: 'addbtn', onclick: ev => { ev.stopPropagation(); snap(); items.push('새 항목'); touch(); render(); } }, '+ 항목 추가')) };
   },
 
   stats(s, i) {
@@ -164,7 +164,7 @@ const RENDER = {
     const box = h('div', { class: 'imgbox' }, s.src ? h('img', { src: s.src, alt: s.alt || '' }) : h('div', { class: 'ph' }, '이미지 없음'));
     if (st.edit) {
       const f = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
-      f.addEventListener('change', () => { const file = f.files[0]; if (!file) return; const fr = new FileReader(); fr.onload = () => { s.src = fr.result; touch(); render(); }; fr.readAsDataURL(file); });
+      f.addEventListener('change', () => { const file = f.files[0]; if (!file) return; const fr = new FileReader(); fr.onload = () => { snap(); s.src = fr.result; touch(); render(); }; fr.readAsDataURL(file); });
       box.append(f, h('button', { class: 'imgbtn', onclick: ev => { ev.stopPropagation(); f.click(); } }, '이미지 선택'));
     }
     return { el: shell('t-image', s.title != null && T(`slides.${i}.title`, 'h2'), box, s.caption != null && T(`slides.${i}.caption`, 'div', 'caption')) };
@@ -279,6 +279,7 @@ bar.append(
     typeSel,
     B('ins', '현재 뒤에 삽입', () => insertAt(st.i + 1), '현재 슬라이드 바로 뒤에 새 슬라이드 (예: 1~2페이지 사이)'),
     B('app', '맨 끝에 추가', () => insertAt(deck.slides.length), '마지막 페이지로 추가'),
+    B('undo', '되돌리기', undo, 'Ctrl+Z'), B('redo', '다시', redo, 'Ctrl+Shift+Z'),
     B('dup', '복제', duplicate), B('del', '삭제', del), B('ml', '← 이동', () => move(-1)), B('mr', '이동 →', () => move(1)),
     B('json', '슬라이드 JSON', openJson, '차트·모션 등 구조 데이터 편집'),
     h('div', { class: 'sp' }),
@@ -337,7 +338,9 @@ function chrome() {
   btns.shorts.classList.toggle('on', st.shorts); btns.auto.classList.toggle('on', st.auto); btns.toc.classList.toggle('on', st.toc);
   btns.prev.disabled = st.i === 0 && st.step === 0; btns.next.disabled = st.i >= deck.slides.length - 1 && st.step >= st.total;
   $('#dirty').textContent = st.dirty ? '● 저장 안 됨' : '';
-  tocEl.replaceChildren(...deck.slides.map((s, n) => h('button', { class: n === st.i ? 'cur' : '', onclick: () => go(n) }, `${n + 1}. ${s.title || s.kicker || TYPE_LABEL[s.type] || s.type}`)));
+  tocEl.replaceChildren(...deck.slides.map((s, n) => h('button', { class: n === st.i ? 'cur' : '', draggable: st.edit ? 'true' : null, 'data-n': n, onclick: () => go(n),
+    ondragstart: ev => { ev.dataTransfer.setData('text/plain', String(n)); }, ondragover: ev => { if (st.edit) ev.preventDefault(); },
+    ondrop: ev => { ev.preventDefault(); const from = +ev.dataTransfer.getData('text/plain'); if (!isNaN(from) && from !== n) reorder(from, n); } }, `${n + 1}. ${s.title || s.kicker || TYPE_LABEL[s.type] || s.type}`)));
   history.replaceState(null, '', '#' + (st.i + 1));
   fit();
 }
@@ -366,19 +369,32 @@ function armAuto(motionTotal) {
   }, tick);
 }
 
+/* ---------- 되돌리기 ---------- */
+var hist = { undo: [], redo: [] };
+function snap() { hist.undo.push(JSON.stringify(deck.slides)); if (hist.undo.length > 100) hist.undo.shift(); hist.redo.length = 0; syncUndo(); }
+function restore(from, to) {
+  if (!from.length) return;
+  to.push(JSON.stringify(deck.slides)); deck.slides = JSON.parse(from.pop());
+  st.i = clamp(st.i, 0, deck.slides.length - 1); touch(); render('keep'); syncUndo();
+}
+function undo() { restore(hist.undo, hist.redo); }
+function redo() { restore(hist.redo, hist.undo); }
+function syncUndo() { if (btns.undo) { btns.undo.disabled = !hist.undo.length; btns.redo.disabled = !hist.redo.length; } }
+
 /* ---------- 편집(구조) ---------- */
 function touch() { st.dirty = true; $('#dirty').textContent = '● 저장 안 됨'; }
-function insertAt(pos0) { deck.slides.splice(pos0, 0, NEW[typeSel.value]()); touch(); go(pos0); toast(`${pos0 + 1}번째에 ${TYPE_LABEL[typeSel.value]} 슬라이드 삽입`); }
-function duplicate() { deck.slides.splice(st.i + 1, 0, JSON.parse(JSON.stringify(deck.slides[st.i]))); touch(); go(st.i + 1); }
-function del() { if (deck.slides.length < 2) return toast('마지막 한 장은 삭제할 수 없습니다'); if (!confirm('이 슬라이드를 삭제할까요?')) return; deck.slides.splice(st.i, 1); touch(); go(Math.min(st.i, deck.slides.length - 1)); }
-function move(d) { const j = st.i + d; if (j < 0 || j >= deck.slides.length) return; [deck.slides[st.i], deck.slides[j]] = [deck.slides[j], deck.slides[st.i]]; touch(); go(j, 'keep'); }
+function insertAt(pos0) { snap(); deck.slides.splice(pos0, 0, NEW[typeSel.value]()); touch(); go(pos0); toast(`${pos0 + 1}번째에 ${TYPE_LABEL[typeSel.value]} 슬라이드 삽입`); }
+function reorder(from, to) { snap(); const [m] = deck.slides.splice(from, 1); deck.slides.splice(to, 0, m); touch(); go(to, 'keep'); }
+function duplicate() { snap(); deck.slides.splice(st.i + 1, 0, JSON.parse(JSON.stringify(deck.slides[st.i]))); touch(); go(st.i + 1); }
+function del() { if (deck.slides.length < 2) return toast('마지막 한 장은 삭제할 수 없습니다'); if (!confirm('이 슬라이드를 삭제할까요?')) return; snap(); deck.slides.splice(st.i, 1); touch(); go(Math.min(st.i, deck.slides.length - 1)); }
+function move(d) { const j = st.i + d; if (j < 0 || j >= deck.slides.length) return; snap(); [deck.slides[st.i], deck.slides[j]] = [deck.slides[j], deck.slides[st.i]]; touch(); go(j, 'keep'); }
 function openJson() {
   const ta = h('textarea', { spellcheck: 'false' }); ta.value = JSON.stringify(deck.slides[st.i], null, 2);
   const err = h('span', { class: 'err' }, '');
   const close = () => ov.remove();
   const ov = h('div', { class: 'panel' }, h('div', {}, h('b', {}, `슬라이드 ${st.i + 1} 데이터 (JSON)`), ta,
     h('div', { class: 'row' }, err, h('button', { onclick: close }, '취소'),
-      h('button', { onclick: () => { try { const o = JSON.parse(ta.value); if (!o || typeof o !== 'object' || !RENDER[o.type]) throw new Error('type 은 ' + Object.keys(RENDER).join(' / ') + ' 중 하나'); deck.slides[st.i] = o; touch(); close(); render('keep'); } catch (e) { err.textContent = String(e.message); } } }, '적용'))));
+      h('button', { onclick: () => { try { const o = JSON.parse(ta.value); if (!o || typeof o !== 'object' || !RENDER[o.type]) throw new Error('type 은 ' + Object.keys(RENDER).join(' / ') + ' 중 하나'); snap(); deck.slides[st.i] = o; touch(); close(); render('keep'); } catch (e) { err.textContent = String(e.message); } } }, '적용'))));
   ov.addEventListener('keydown', e => e.stopPropagation()); document.body.append(ov); ta.focus();
 }
 
@@ -397,14 +413,18 @@ function exportHtml() {
 function toast(msg) { const t = h('div', { class: 'toast' }, msg); document.body.append(t); setTimeout(() => t.remove(), 2200); }
 
 /* ---------- 입력 ---------- */
-stage.addEventListener('input', e => { const el = e.target.closest('[data-path]'); if (el) { setPath(el.dataset.path, el.textContent); touch(); } });
-stage.addEventListener('click', e => { if (st.edit || e.target.closest('button,.lever,input,.mctl,.imgbtn')) return; next(); });
+stage.addEventListener('input', e => { const el = e.target.closest('[data-path]'); if (el) { if (!el._snapped) { el._snapped = true; hist.undo.push(preEdit); hist.redo.length = 0; syncUndo(); } setPath(el.dataset.path, el.textContent); touch(); } });
+let preEdit = '';
+stage.addEventListener('focusin', e => { if (e.target.closest('[data-path]')) preEdit = JSON.stringify(deck.slides); });
+stage.addEventListener('focusout', e => { const el = e.target.closest('[data-path]'); if (el) el._snapped = false; });
+stage.addEventListener('click', e => { if (stage._swiped || st.edit || e.target.closest('button,.lever,input,.mctl,.imgbtn')) return; next(); });
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('[contenteditable],textarea,input,select')) {
     if (e.key === 'Escape') e.target.blur();
     else if (e.key === 'Enter' && e.target.matches('[data-path]')) { e.preventDefault(); e.target.blur(); }
     return;
   }
+  if ((e.ctrlKey || e.metaKey) && st.edit && !e.altKey) { const z = e.key.toLowerCase(); if (z === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (z === 'y') { e.preventDefault(); redo(); } return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
   if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); next(); }
@@ -414,13 +434,17 @@ addEventListener('keydown', e => {
   else if (k === 's' || k === 'S') toggleShorts(); else if (k === 'e' || k === 'E') toggleEdit();
   else if (k === 'a' || k === 'A') toggleAuto(); else if (k === 't' || k === 'T') toggleToc();
 });
+let sx = null;
+stage.addEventListener('pointerdown', e => { sx = e.pointerType === 'touch' && !st.edit && !e.target.closest('.lever,input,.mctl') ? e.clientX : null; });
+stage.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 60) { stage._swiped = true; dx < 0 ? next() : prev(); setTimeout(() => { stage._swiped = false; }, 50); } });
 addEventListener('resize', fit);
 addEventListener('beforeunload', e => { if (st.dirty) { e.preventDefault(); e.returnValue = ''; } });
 let idleT = 0;
 addEventListener('mousemove', () => { root.classList.remove('idle'); clearTimeout(idleT); if (document.fullscreenElement) idleT = setTimeout(() => root.classList.add('idle'), 2500); });
 document.addEventListener('fullscreenchange', () => { fit(); });
 
-window.WTPT = { deck, state: st, go, next, prev };
+window.WTPT = { deck, state: st, go, next, prev, undo, redo };
 applyTheme();
 render();
+syncUndo();
 })();

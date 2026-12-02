@@ -61,7 +61,7 @@ const ok = (c, msg) => { console.log((c ? '  PASS ' : '  FAIL ') + msg); if (!c)
   await page.keyboard.press('s');
 
   console.log('[편집: 1~2페이지 사이 삽입 / 마지막 추가 / 텍스트 수정 / 내보내기]');
-  await page.evaluate(() => WTPT.go(0));
+  await page.evaluate(() => WTPT.go(0)); await page.click('button:has-text("목차")');
   await page.click('#root .bar button:has-text("편집 모드")');
   await page.selectOption('.editbar select', 'bullets');
   await page.click('button:has-text("현재 뒤에 삽입")'); s = await S();
@@ -81,6 +81,20 @@ const ok = (c, msg) => { console.log((c ? '  PASS ' : '  FAIL ') + msg); if (!c)
   const p2 = await ctx.newPage(); await p2.goto('file://' + exp); await p2.waitForSelector('.stage .slide');
   ok(await p2.evaluate(() => WTPT.deck.slides.length) === 9, '내보낸 HTML 재로드 시 9장 유지');
   await page.screenshot({ path: OUT + '/07-edit.png' });
+
+  console.log('[되돌리기 / 드래그 정렬]');
+  await page.click('button:has-text("되돌리기")'); // 텍스트 편집 취소
+  ok(await page.evaluate(() => WTPT.deck.slides[1].title) !== '편집된 제목 ABC', '되돌리기: 텍스트 편집 취소');
+  await page.click('button:has-text("다시")');
+  ok(await page.evaluate(() => WTPT.deck.slides[1].title) === '편집된 제목 ABC', '다시하기: 편집 복원');
+  for (let k = 0; k < 3; k++) await page.click('button:has-text("되돌리기")'); // 편집, 끝 추가, 삽입 순으로 취소
+  ok((await S()).n === 7, '되돌리기 3회: 편집·추가·삽입 취소 → 7장');
+  const t0 = await page.evaluate(() => WTPT.deck.slides[0].title);
+  await page.dragAndDrop('.toc button[data-n="0"]', '.toc button[data-n="2"]');
+  ok(await page.evaluate(() => WTPT.deck.slides[2].title) === t0, '목차 드래그로 슬라이드 순서 변경');
+  await page.keyboard.press('Control+z');
+  ok(await page.evaluate(() => WTPT.deck.slides[0].title) === t0, 'Ctrl+Z 로 순서 변경 취소');
+  await ctx.close();
 
   console.log('[오프라인]');
   ok(external.length === 0, `외부 네트워크 요청 0건 ${external.length ? JSON.stringify(external) : ''}`);
