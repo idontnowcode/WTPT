@@ -1,0 +1,12 @@
+{
+  "name": "wtpt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "데이터(JSON) 기반 오프라인 단일 HTML 슬라이드 + 모션그래픽 시스템",
+  "scripts": {
+    "build": "node build.mjs decks/sample",
+    "build:strict": "node build.mjs decks/sample --strict",
+    "test": "node build.mjs decks/sample && node test/e2e.cjs"
+  }
+}
