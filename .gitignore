@@ -1,3 +1,6 @@
 dist/
 test/out/
 node_modules/
+# 사내 자료 보호: 샘플 외 덱은 기본적으로 커밋하지 않음
+decks/*
+!decks/sample/

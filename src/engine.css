@@ -100,7 +100,7 @@ button{font:inherit;color:inherit}
 /* 모션그래픽 */
 .t-motion{padding:0}
 .motion{position:absolute;inset:0;overflow:hidden}
-.ms{position:absolute;opacity:0;will-change:transform,opacity;white-space:pre-line;text-align:center}
+.ms{position:absolute;opacity:0;will-change:transform,opacity;white-space:pre-line;text-align:center;width:max-content;max-width:90%}
 .mtxt{line-height:1.15}
 .mtrack{width:calc(var(--u)*50);height:calc(var(--u)*2.2);border-radius:99px;background:#ffffff26;overflow:hidden}
 .shorts .mtrack{width:calc(var(--u)*40)}
