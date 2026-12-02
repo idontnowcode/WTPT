@@ -1,24 +1,256 @@
 {
-  "meta": { "title": "WTPT 샘플 덱", "lang": "ko", "aspect": "16:9", "allowShorts": true, "muted": false, "sound": true, "durationMin": 5 },
-  "theme": { "bg": "#0f172a", "fg": "#f8fafc", "accent": "#38bdf8", "accent2": "#f472b6", "muted": "#94a3b8", "panel": "#1e293b", "wordBreak": "keep-all" },
+  "meta": {
+    "title": "WTPT 샘플 덱",
+    "lang": "ko",
+    "aspect": "16:9",
+    "allowShorts": true,
+    "muted": false,
+    "sound": true,
+    "durationMin": 5,
+    "startAt": 2,
+    "hoverFill": true,
+    "startFullscreen": true
+  },
+  "theme": {
+    "bg": "#0f172a",
+    "fg": "#f8fafc",
+    "accent": "#38bdf8",
+    "accent2": "#f472b6",
+    "muted": "#94a3b8",
+    "panel": "#1e293b",
+    "wordBreak": "keep-all"
+  },
   "fonts": [],
   "slides": [
-    { "type": "title", "kicker": "SAMPLE DECK", "title": "데이터 하나로 만드는 슬라이드", "subtitle": "내용은 JSON, 화면은 엔진이 렌더링합니다" },
-    { "type": "bullets", "title": "구조 원칙", "items": ["슬라이드 내용은 deck.json 한 곳에서 정의", "본문 인터랙션과 모션그래픽이 같은 데이터·엔진을 공유", "결과물은 외부 요청 없는 단일 HTML"] },
-    { "type": "stats", "title": "핵심 수치 (샘플 값)", "items": [
-      { "value": 72, "suffix": "%", "label": "채우기 애니메이션" },
-      { "value": 1280, "suffix": "건", "label": "카운트업", "percent": 64 } ] },
-    { "type": "chart", "title": "연도별 추이 (샘플 값)", "caption": "오른쪽 레버를 위아래로 드래그하면 연도가 바뀝니다",
-      "chart": { "kind": "bar", "unit": "만 명", "lever": true, "labels": ["2020", "2021", "2022", "2023", "2024"],
-        "series": [ { "name": "A", "values": [120, 150, 170, 210, 260] }, { "name": "B", "values": [90, 110, 160, 180, 190] } ] } },
-    { "type": "image", "title": "파이프라인", "src": "assets/diagram.svg", "alt": "deck.json에서 엔진을 거쳐 단일 HTML이 되는 흐름", "caption": "이미지는 빌드 때 HTML에 base64로 포함됩니다" },
-    { "type": "motion", "motion": { "duration": 7, "energy": 3, "loop": false,
-      "cues": [ { "at": 0.3, "kind": "whoosh" }, { "at": 1.6, "kind": "hit" }, { "at": 3.2, "kind": "rise" } ],
-      "scenes": [
-        { "kind": "text", "text": "모션그래픽", "at": 0.3, "size": 9, "y": 30, "enter": "zoom" },
-        { "kind": "counter", "from": 0, "to": 100, "suffix": "%", "at": 1.5, "size": 12, "y": 52, "color": "accent", "enter": "rise" },
-        { "kind": "bar", "label": "진행률", "value": 80, "at": 3.2, "y": 72, "enter": "slide" },
-        { "kind": "text", "text": "같은 프로젝트, 같은 데이터", "at": 4.6, "size": 3.4, "y": 86, "color": "muted", "enter": "rise" } ] } },
-    { "type": "closing", "title": "감사합니다", "subtitle": "편집 모드(E)에서 페이지를 삽입·추가해 보세요" }
+    {
+      "type": "title",
+      "kicker": "SAMPLE DECK",
+      "title": "데이터 하나로 만드는 슬라이드",
+      "subtitle": "내용은 JSON, 화면은 엔진이 렌더링합니다",
+      "startButton": "▶ 발표 시작하기"
+    },
+    {
+      "type": "bullets",
+      "title": "구조 원칙",
+      "items": [
+        "슬라이드 내용은 deck.json 한 곳에서 정의",
+        "본문 인터랙션과 모션그래픽이 같은 데이터·엔진을 공유",
+        "결과물은 외부 요청 없는 단일 HTML"
+      ],
+      "details": [
+        {
+          "label": "샘플 상세 ①",
+          "title": "단일 데이터 원칙",
+          "body": "모든 슬라이드는 deck.json 에서 정의되고 엔진이 렌더링합니다.",
+          "items": [
+            "편집하면 같은 데이터가 바뀝니다",
+            "내보내기로 단일 HTML 생성"
+          ]
+        },
+        {
+          "label": "샘플 상세 ②",
+          "title": "오프라인 보증",
+          "body": "외부 URL, 스크립트, 스타일 참조는 빌드에서 차단됩니다."
+        }
+      ]
+    },
+    {
+      "type": "stats",
+      "title": "핵심 수치 (샘플 값)",
+      "items": [
+        {
+          "value": 72,
+          "suffix": "%",
+          "label": "채우기 애니메이션"
+        },
+        {
+          "value": 1280,
+          "suffix": "건",
+          "label": "카운트업",
+          "percent": 64
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "연도별 추이 (샘플 값)",
+      "caption": "오른쪽 레버를 위아래로 드래그하면 연도가 바뀝니다",
+      "chart": {
+        "kind": "bar",
+        "unit": "만 명",
+        "lever": true,
+        "labels": [
+          "2020",
+          "2021",
+          "2022",
+          "2023",
+          "2024"
+        ],
+        "series": [
+          {
+            "name": "A",
+            "values": [
+              120,
+              150,
+              170,
+              210,
+              260
+            ]
+          },
+          {
+            "name": "B",
+            "values": [
+              90,
+              110,
+              160,
+              180,
+              190
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "image",
+      "title": "파이프라인",
+      "src": "assets/diagram.svg",
+      "alt": "deck.json에서 엔진을 거쳐 단일 HTML이 되는 흐름",
+      "caption": "이미지는 빌드 때 HTML에 base64로 포함됩니다"
+    },
+    {
+      "type": "motion",
+      "motion": {
+        "duration": 7,
+        "energy": 3,
+        "loop": false,
+        "cues": [
+          {
+            "at": 0.3,
+            "kind": "whoosh"
+          },
+          {
+            "at": 1.6,
+            "kind": "hit"
+          },
+          {
+            "at": 3.2,
+            "kind": "rise"
+          }
+        ],
+        "scenes": [
+          {
+            "kind": "text",
+            "text": "모션그래픽",
+            "at": 0.3,
+            "size": 9,
+            "y": 30,
+            "enter": "zoom"
+          },
+          {
+            "kind": "counter",
+            "from": 0,
+            "to": 100,
+            "suffix": "%",
+            "at": 1.5,
+            "size": 12,
+            "y": 52,
+            "color": "accent",
+            "enter": "rise"
+          },
+          {
+            "kind": "bar",
+            "label": "진행률",
+            "value": 80,
+            "at": 3.2,
+            "y": 72,
+            "enter": "slide"
+          },
+          {
+            "kind": "text",
+            "text": "같은 프로젝트, 같은 데이터",
+            "at": 4.6,
+            "size": 3.4,
+            "y": 86,
+            "color": "muted",
+            "enter": "rise"
+          }
+        ]
+      }
+    },
+    {
+      "type": "lever",
+      "title": "사양 레버",
+      "options": [
+        {
+          "label": "Performance",
+          "title": "Performance",
+          "body": "가속과 응답성을 우선한 사양입니다.",
+          "items": [
+            "0→100 가속 강조",
+            "주행 모드 전환"
+          ],
+          "src": "assets/spec-a.svg"
+        },
+        {
+          "label": "Thrust",
+          "title": "Thrust",
+          "body": "추진력과 토크 중심의 사양입니다.",
+          "items": [
+            "토크 곡선 확대"
+          ],
+          "src": "assets/spec-b.svg"
+        },
+        {
+          "label": "Rocket",
+          "title": "Rocket",
+          "body": "최대 출력 모드입니다.",
+          "src": "assets/spec-c.svg"
+        }
+      ]
+    },
+    {
+      "type": "metrics",
+      "title": "연도별 주요 지표 (샘플 값)",
+      "caption": "연도를 누르면 지표가 연동되어 바뀝니다",
+      "years": [
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "metrics": [
+        {
+          "name": "매출",
+          "unit": "억",
+          "values": [
+            960,
+            970,
+            1050
+          ]
+        },
+        {
+          "name": "영업이익",
+          "unit": "억",
+          "values": [
+            90,
+            70,
+            85
+          ]
+        },
+        {
+          "name": "생산량",
+          "unit": "만 대",
+          "values": [
+            185,
+            177,
+            190
+          ]
+        }
+      ]
+    },
+    {
+      "type": "closing",
+      "title": "감사합니다",
+      "subtitle": "편집 모드(E)에서 페이지를 삽입·추가해 보세요"
+    }
   ]
 }

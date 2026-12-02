@@ -17,7 +17,7 @@ const name = path.basename(dir);
 const errors = [], warns = [];
 
 const deck = JSON.parse(fs.readFileSync(path.join(dir, 'deck.json'), 'utf8'));
-const SLIDE_TYPES = ['title', 'bullets', 'stats', 'chart', 'image', 'motion', 'closing'];
+const SLIDE_TYPES = ['title', 'bullets', 'stats', 'chart', 'image', 'motion', 'lever', 'metrics', 'closing'];
 const MOTION_KINDS = ['text', 'counter', 'bar', 'shape'];
 
 /* ---------- 검증 ---------- */
@@ -30,6 +30,15 @@ if (!Array.isArray(deck.slides) || !deck.slides.length) errors.push('slides 배�
     if (!c || !Array.isArray(c.labels) || !Array.isArray(c.series)) errors.push(`${at}.chart 에 labels/series 필요`);
     else c.series.forEach((sr, k) => { if (!Array.isArray(sr.values) || sr.values.length !== c.labels.length) errors.push(`${at}.chart.series[${k}].values 길이가 labels 와 다름`); });
   }
+  if (s.type === 'lever' && (!Array.isArray(s.options) || s.options.length < 2)) errors.push(`${at}.options 는 2개 이상 필요`);
+  if (s.type === 'metrics') {
+    if (!Array.isArray(s.years) || !Array.isArray(s.metrics)) errors.push(`${at} 에 years/metrics 필요`);
+    else s.metrics.forEach((m, k) => { if (!Array.isArray(m.values) || m.values.length !== s.years.length) errors.push(`${at}.metrics[${k}].values 길이가 years 와 다름`); });
+  }
+  if (s.details !== undefined) {
+    if (!Array.isArray(s.details)) errors.push(`${at}.details 는 배열`);
+    else s.details.forEach((d, k) => { if (!d || !d.label || !d.title) errors.push(`${at}.details[${k}] 에 label/title 필요`); });
+  }
   if (s.type === 'motion') {
     if (!s.motion || !Array.isArray(s.motion.scenes)) errors.push(`${at}.motion.scenes 필요`);
     else s.motion.scenes.forEach((sc, k) => { if (!MOTION_KINDS.includes(sc.kind)) errors.push(`${at}.motion.scenes[${k}].kind "${sc.kind}" — ${MOTION_KINDS.join('/')}`); });
@@ -40,15 +49,19 @@ if (!Array.isArray(deck.slides) || !deck.slides.length) errors.push('slides 배�
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', avif: 'image/avif' };
 const FONT = { woff2: ['font/woff2', 'woff2'], woff: ['font/woff', 'woff'], ttf: ['font/ttf', 'truetype'], otf: ['font/otf', 'opentype'] };
 const b64 = f => fs.readFileSync(f).toString('base64');
-(deck.slides || []).forEach((s, i) => {
-  if (s.type !== 'image' || !s.src || s.src.startsWith('data:')) return;
-  if (/^[a-z]+:\/\//i.test(s.src)) { errors.push(`slides[${i}].src 외부 URL 금지: ${s.src}`); return; }
-  const f = path.resolve(dir, s.src);
-  if (!f.startsWith(dir + path.sep)) { errors.push(`slides[${i}].src 는 덱 폴더 안이어야 합니다`); return; }
-  if (!fs.existsSync(f)) { errors.push(`slides[${i}].src 파일 없음: ${s.src}`); return; }
+function embed(obj, at) {
+  if (!obj.src || obj.src.startsWith('data:')) return;
+  if (/^[a-z]+:\/\//i.test(obj.src)) { errors.push(`${at}.src 외부 URL 금지: ${obj.src}`); return; }
+  const f = path.resolve(dir, obj.src);
+  if (!f.startsWith(dir + path.sep)) { errors.push(`${at}.src 는 덱 폴더 안이어야 합니다`); return; }
+  if (!fs.existsSync(f)) { errors.push(`${at}.src 파일 없음: ${obj.src}`); return; }
   const ext = path.extname(f).slice(1).toLowerCase();
-  if (!MIME[ext]) { errors.push(`slides[${i}].src 지원하지 않는 형식: ${ext}`); return; }
-  s.src = `data:${MIME[ext]};base64,${b64(f)}`;
+  if (!MIME[ext]) { errors.push(`${at}.src 지원하지 않는 형식: ${ext}`); return; }
+  obj.src = `data:${MIME[ext]};base64,${b64(f)}`;
+}
+(deck.slides || []).forEach((s, i) => {
+  if (s.type === 'image') embed(s, `slides[${i}]`);
+  if (s.type === 'lever') (s.options || []).forEach((o, k) => embed(o, `slides[${i}].options[${k}]`));
 });
 
 /* ---------- 폰트 + 라이선스 리포트 ---------- */
